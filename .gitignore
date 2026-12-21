@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+materials/
+models/
+data/*
+!data/manifest.json
+notebooks/DL-run-*/
+DL-run-*/
+*.tmp
+.env
+
+finalfiles/
+
+# Local handouts and generated experiment artifacts
+Deliverables/
+report/
+presentation/
+results/

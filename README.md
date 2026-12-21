@@ -23,3 +23,45 @@ This Deep Learning project compares Lead-3, T5-small and T5-small adapted with L
 Scores are mean article-level F1 multiplied by 100, with lowercase alphanumeric tokens and no stemming. LoRA improved word and adjacent-pair overlap. The original model had a small advantage on ROUGE-L. The first distinct articles in each split form a convenience sample, so the results do not describe the whole benchmark.
 
 The standalone notebook reproduced both adapters and all validation and test predictions on the original CPU environment. Codex assisted with implementation, execution, evidence review and documentation. See the notebook for references and the limits of automatic factuality checks.
+
+## Python source and demo
+
+The [source modules](src/) cover [data preparation](src/data.py), [T5 and LoRA training](src/model.py), [Lead-3 and ROUGE](src/evaluate.py), [paired comparisons](src/compare.py) and [charts](src/figure.py). The [demo](demo.py) runs the same article through Lead-3, original T5-small and the 32-update LoRA adapter.
+
+From a fresh clone on Linux x86-64 with Python 3.14, run these commands from the repository root. The first run downloads CNN/DailyMail examples and T5-small, then trains the adapter on CPU. The model weights and raw articles stay on your machine.
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.9.1+cpu
+python -m pip install -r kernel-lock.txt
+python -m pip check
+python -m src.data --sizes 128 24 32
+python -m src.model --download
+python -m src.evaluate --limit 24
+python -m src.model --steps 32 --limit 24
+python demo.py
+```
+
+Once the model and adapter exist, run `python demo.py` again or pass an article with `python demo.py --text "Your article here."`. The demo works offline.
+
+### Full experiment from the command line
+
+Continue from the same directory and environment to compare both training budgets and evaluate the validation winner on the held-out articles.
+
+```bash
+python -m src.compare --steps 32 --limit 24
+python -m src.figure --steps 32 --limit 24
+python -m src.model --steps 128 --skip-base --limit 24
+python -m src.compare --steps 128 --limit 24
+python -m src.figure --steps 128 --limit 24
+python evaluate_final.py
+```
+
+Scores, plots and local review files appear in `results/`. Keep the review files and audit archive private because they contain article text. The [data manifest](data/manifest.json) records the sample counts and hashes from the original run.
+
+### Tests and reproducibility
+
+Run `python -m unittest discover -s tests -v` for the [eight unit tests](tests/). The notebook test and [verify.py](verify.py) both rebuild the local notebook, clearing its saved cell outputs. Use a disposable clone if you want to keep those outputs.
+
+After the command-line experiment, run `python verify.py` to execute a fresh notebook run. Use `python check_replay.py notebooks/DL-run-XXXXX` with the directory created by that run to compare weights, losses, predictions and scores.
